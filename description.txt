@@ -1,8 +1,9 @@
-Shimmer Chest can store an infinite amount of a single item type
-Currently does not work in multiplayer
-Crafted from 8 Aetherium Brick and 2 any Iron Bar
+Store an unlimited quantity of one item type in a single chest.
 
-This mod currently a bit janky as it is my first mod.
-Requesting commits to improve the mod is very welcome!
+Throw a vanilla chest into Shimmer to give it bulk storage, a cool tint, and an animated sheen. Throw it into Shimmer again to get the original chest back.
 
-Link to GitHub Repository: https://github.com/Vesite/Shimmer-Chest
+See one slot and total per item modifier, even for weapons and accessories. Craft from the open chest, rename it, or use Quick Stack to Nearby Chests. Legacy Shimmer Chests keep their original appearance and saved contents.
+
+Place an Item Frame directly on a Shimmer Chest to label it and give it Quick Stack priority even when empty. Deposit All respects the label. Click or shift-click a different item into an empty chest to change its label.
+
+GitHub: https://github.com/Vesite/Shimmer-Chest

@@ -1,341 +1,421 @@
-
+using System;
 using Microsoft.Xna.Framework;
-using System.Collections.Generic;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
+using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.ID;
 using Terraria.Localization;
-using Terraria.UI;
 using Terraria.ModLoader;
-using Microsoft.Xna.Framework.Graphics;
-using ReLogic.Content;
-using ShimmerChest.Furniture;
-using System.Linq;
-using Terraria.DataStructures;
-using Microsoft.Xna.Framework.Input;
-using Terraria.GameContent;
+using Terraria.UI;
 
-// This is a "Canvas"/UIState - UI Object 
+namespace ShimmerChest.UI;
 
-namespace ShimmerChest.UI
+internal sealed class UICanvasShimmerChest : UIState
 {
-    class UICanvasShimmerChest : UIState
+    private const int Columns = 10;
+    private const int Rows = 4;
+    private const int SlotsPerPage = Columns * Rows;
+    private const float SlotScale = 0.755f;
+    private const int SlotColumnSpacing = 40;
+    private const int SlotRowSpacing = 38;
+    private const int GridWidth = 423;
+    private const int GridHeight = 169;
+    private const int SidebarLeft = 431;
+    private const int SidebarWidth = 190;
+
+    private UIElement panel;
+    private StoragePanel grid;
+    private UIText title;
+    private UIText pageText;
+    private ChestButton previousPage;
+    private ChestButton nextPage;
+    private readonly ModifierSlot[] slots = new ModifierSlot[SlotsPerPage];
+    private int page;
+    private int displayedPage = -1;
+    private StorageView displayedView;
+    private string displayedName;
+
+    public override void OnInitialize()
     {
-        public UIPanel panel;
-        public int numberOfItems = 0;
-        public UIText itemText;
-        public UIText textUI_1;
-        public UIHoverImageButton textUI_2;
-        public UIHoverImageButton itemSlot;
+        panel = new UIElement();
+        panel.Width.Set(SidebarLeft + SidebarWidth, 0);
+        panel.Height.Set(GridHeight, 0);
+        panel.Left.Set(73, 0);
+        Append(panel);
 
-        bool canItemClickAway = true; // So that shift-click event happens once 
-
-        public float frame_width = 50;
-        public float ui_width = 350;
-        public float ui_height = 160;
-        public float start_x = 200;
-        public float start_y = 340;
-
-        public override void OnInitialize() {
-            
-            // Make Background Panel
-            UIPanel panel = new UIPanel();
-            panel.SetPadding(0);
-            SetRectangle(panel, left: start_x, top: start_y, width: ui_width, height: ui_height);
-            panel.BackgroundColor = new Color(73, 94, 171);
- 
-            // Adding a "Deposit All" Button
-            Asset<Texture2D> textureArrowDown = ModContent.Request<Texture2D>("ShimmerChest/ArrowDown");
-            UIHoverImageButton playButton = new UIHoverImageButton(textureArrowDown, "Deposit All");
-            SetRectangle(playButton, left: ui_width/2 - 40 - 11, top: 10f, width: 26f, height: 26f);
-            playButton.OnLeftClick += new MouseEvent(PlayButtonClicked);
-            panel.Append(playButton);
-
-            // Adding a "Take All" Button
-            Asset<Texture2D> textureArrowUp2 = ModContent.Request<Texture2D>("ShimmerChest/ArrowUp2");
-			UIHoverImageButton takeAllButton = new UIHoverImageButton(textureArrowUp2, "Take All");
-			SetRectangle(takeAllButton, left: ui_width/2 - 11, top: 10f, width: 26f, height: 26f);
-			takeAllButton.OnLeftClick += new MouseEvent(TakeAllButtonClicked);
-			panel.Append(takeAllButton);
-
-            //Adding a "Take 1 Stack" Button
-            Asset<Texture2D> textureArrowUp = ModContent.Request<Texture2D>("ShimmerChest/ArrowUp");
-			UIHoverImageButton takeOneButton = new UIHoverImageButton(textureArrowUp, "Take 1 Stack");
-			SetRectangle(takeOneButton, left: ui_width/2 + 40 - 11, top: 10f, width: 26f, height: 26f);
-			takeOneButton.OnLeftClick += new MouseEvent(TakeOneButtonClicked);
-			panel.Append(takeOneButton);
-
-            // Debug Button
-            /*
-            Asset<Texture2D> tempDebugTex = ModContent.Request<Texture2D>("ShimmerChest/ArrowUp");
-			UIHoverImageButton tempDebug = new UIHoverImageButton(tempDebugTex, "Take 1 Stack");
-			SetRectangle(tempDebug, left: ui_width/2 + 120 - 11, top: 10f, width: 26f, height: 26f);
-			tempDebug.OnLeftClick += new MouseEvent(DebugClicked);
-			panel.Append(tempDebug);
-            */
-
-            // Info Hover
-			textUI_1 = new UIText("1"); 
-			SetRectangle(textUI_1, left: ui_width - 30, top: 10f, width: 26f, height: 26f);
-			panel.Append(textUI_1);
-            
-            Asset<Texture2D> textTexture = ModContent.Request<Texture2D>("ShimmerChest/SmallFrame");
-            UIHoverImageButton textUI_2 = new UIHoverImageButton(textTexture, "The amount of normal chests required to store these items");
-            SetRectangle(textUI_2, left: ui_width - 30, top: 4f, width: 26f, height: 26f);
-            panel.Append(textUI_2);
-
-            
-            // Item Text
-            itemText = new UIText("Empty"); // I edit this "Empty" value later
-            itemText.HAlign = 0.5f;
-            itemText.Top.Set(ui_height*0.35f, 0f);
-            panel.Append(itemText);
-
-            //Then draw a empty square to put an item into
-            UIPanel itemFrame = new UIPanel();
-            Asset<Texture2D> itemInFrame = ModContent.Request<Texture2D>("Terraria/Images/UI/ButtonPlay");
-            SetRectangle(itemFrame, left: ui_width*0.5f - frame_width/2, top: ui_height*0.6f, width: frame_width, height: frame_width);
-            panel.Append(itemFrame);
-
-            Append(panel);
-
-        }
-
-
-        public override void Update(GameTime gameTime)
+        grid = new StoragePanel { BackgroundColor = new Color(54, 48, 86) * 0.96f };
+        grid.SetPadding(8);
+        grid.Width.Set(GridWidth, 0);
+        grid.Height.Set(GridHeight, 0);
+        grid.OnLeftClick += (evt, _) =>
         {
-            HandleShiftClick();
-            MyUpdateUIState();
-        }
+            if (evt.Target == grid && !ItemSlot.ShiftInUse)
+                DepositHeldItem();
+        };
+        panel.Append(grid);
 
-        private void SetRectangle(UIElement uiElement, float left, float top, float width, float height) {
-			uiElement.Left.Set(left, 0f);
-			uiElement.Top.Set(top, 0f);
-			uiElement.Width.Set(width, 0f);
-			uiElement.Height.Set(height, 0f);
-		}
-
-
-        private void PlayButtonClicked(UIMouseEvent evt, UIElement listeningElement) {
-
-			SoundEngine.PlaySound(SoundID.Shimmer2);
-
-            // Deposit all items
-            TryDepositAll();
-
-		}
-
-        private void TakeOneButtonClicked(UIMouseEvent evt, UIElement listeningElement) {
-
-			SoundEngine.PlaySound(SoundID.ShimmerWeak2);
-			
-            //Tries to take 1 stack
-            DoWithdraw(true);
-
-		}
-
-        private void TakeAllButtonClicked(UIMouseEvent evt, UIElement listeningElement) {
-
-			SoundEngine.PlaySound(SoundID.Shimmer1);
-			
-            //This tries to give all the items in the chest, wont give more than the player has space for
-            DoWithdraw(false);
-
-		}
-
-        // Prints the data in the chest
-        private void DebugClicked(UIMouseEvent evt, UIElement listeningElement) {
-            var print_text = "";
-            ShimmerChestTileEntity chest_object = GetChestEntity();
-            foreach (Item item_temp in chest_object.chestInventoryList) {
-                print_text += "|" + item_temp.type + " - " + item_temp.stack + "\n";
-            }
-
-            Main.NewText(print_text);
-        }
-
-        public void MyUpdateUIState() {
-            // My Update
-            MyUpdateText();
-        }
-
-        public void MyUpdateText() {
-        
-            ShimmerChestTileEntity chest_object = GetChestEntity();
-
-            if (chest_object.AnyItemsStored()) {
-                var temp_id_int = chest_object.chestInventoryList[0].type;
-                string itemName = Language.GetTextValue(Lang.GetItemNameValue(temp_id_int));
-                itemText.SetText(itemName + " - " + chest_object.ItemCount());
-
-                // Calculate how many "normal chests" we need and update the text
-                var chests_required = ((chest_object.chestInventoryList.Count - 1)/40) + 1; 
-                textUI_1.SetText(chests_required.ToString());
-
-            } else {
-                itemText.SetText("Empty");
-                textUI_1.SetText("0");
-            }
-
-            
-        }
-
-        public override void Draw(SpriteBatch spriteBatch) {
-            
-            base.Draw(spriteBatch);
-
-            ShimmerChestTileEntity chest_object = GetChestEntity();
-            Texture2D itemSprite;
-            
-            // Draws the sprite of the item in the chest
-            if (chest_object.AnyItemsStored()) {
-
-                var type_id = chest_object.chestInventoryList[0].type;
-                // This is how i get a sprite from a int-value
-                itemSprite = TextureAssets.Item[type_id].Value;
-                var _w = itemSprite.Width;
-                var _h = itemSprite.Height;
-                var _x = start_x + ui_width*0.5f                  - _w/2;
-                var _y = start_y + ui_height*0.6f + frame_width/2 - _h/2;
-                Vector2 vector = new Vector2(_x, _y);
-                spriteBatch.Draw(itemSprite, vector, Color.White);
-
-            }
-
-        }
-
-        // This needs to return the object-variable for the chest we are currently interacting with while this UI is open
-        public static ShimmerChestTileEntity GetChestEntity() {
-            return StoragePlayer.LocalPlayer.currentShimmerChestTileEntity;
-        }
-
-
-
-
-
-        // Finds out how many items the player has space for and withdraws as many as it can from the chest
-        internal static void DoWithdraw(bool takeOneStack) {
-            
-            ShimmerChestTileEntity chest_object = GetChestEntity();
-            
-            if (chest_object.AnyItemsStored()) {
-                
-                // Init
-                int item_int = chest_object.chestInventoryList[0].type;
-                int item_amount_to_grab = chest_object.ItemCount();
-                int stored_item_max_stack = chest_object.chestInventoryList[0].maxStack;
-                Player player = Main.LocalPlayer;
-                
-                //Check how many items the player has space for
-                int empty_spaces = 0;
-                int items_we_have_space_for = 0;
-                //Loop though all 40 relevant inventory slots
-                for (int k = 10; k < 50; k++)
-			    {
-				    Item item = player.inventory[k];
-
-                    if (item.IsAir) {
-                        empty_spaces += 1;
-                        items_we_have_space_for += stored_item_max_stack;
-                    }
-                    if (item.type == item_int) {
-                        items_we_have_space_for += stored_item_max_stack - item.stack;
-                    }
-                }
-
-                // Limit the amount we are taking to 1 stack
-                if (takeOneStack) {
-                    if (items_we_have_space_for > stored_item_max_stack) {
-                        items_we_have_space_for = stored_item_max_stack;
-                    }
-                }
-
-                // Don't grab more items than we have space for
-                if (item_amount_to_grab > items_we_have_space_for) {
-                    item_amount_to_grab = items_we_have_space_for;
-                }
-
-                // Add the items to the player's inventory while removing them from the list at the same time
-                while (item_amount_to_grab > stored_item_max_stack) {
-                    
-                    player.QuickSpawnItem(new EntitySource_OverfullInventory(player), chest_object.chestInventoryList[0], stored_item_max_stack);
-                    chest_object.RemoveItems(0, stored_item_max_stack);
-                    
-                    item_amount_to_grab -= stored_item_max_stack;
-                }
-                player.QuickSpawnItem(new EntitySource_OverfullInventory(player), chest_object.chestInventoryList[0], item_amount_to_grab);
-                chest_object.RemoveItems(0, item_amount_to_grab);
-            
-            }
-
-        }
-
-        internal static void TryDepositAll()
-		{
-			Player player = Main.LocalPlayer;
-			ShimmerChestTileEntity chest_object = GetChestEntity();
-
-            if (chest_object == null) {
-                return;
-            }
-
-            // Make a new empty list of items
-			var items = new List<Item>();
-
-            // Loop through the 40 relevant inventory slots for the player and add them to the "items" list
-			for (int k = 10; k < 50; k++) {
-				Item item = player.inventory[k];
-				if (MyFilter(item))
-					items.Add(item);
-			}
-
-            chest_object.TryDeposit(items, false);
-
-		}
-
-        // Returns true if the item is valid to be deposited
-        public static bool MyFilter(Item item) {
-            
-            if (!item.IsAir && !item.favorited) {
-                return true;
-            }
-
-            return false;
-        }
-
-        // Lets us Shift-Click the item into our chest
-        private void HandleShiftClick()
+        for (int index = 0; index < slots.Length; index++)
         {
-            if (Main.keyState.IsKeyDown(Keys.LeftShift))
-            {
-                // Not sure what this does
-                if (Main.LocalPlayer.mouseInterface)
-                {   
-                    // Current mouse hovering item
-                    Item item = Main.mouseItem;
+            slots[index] = new ModifierSlot { HAlign = 0.5f, VAlign = 0.5f };
+            grid.Append(slots[index]);
+        }
 
-                    if (MyFilter(item)) {
-                        
-                        if (Main.mouseLeft && canItemClickAway) {
-                            canItemClickAway = false;
+        title = AddText(panel, SidebarLeft, 0, 1f);
+        AddButton(Lang.inter[29].Value, SidebarLeft + 2, 28, () => StoragePlayer.Local.Request(StorageAction.WithdrawAll));
+        AddButton(Lang.inter[30].Value, SidebarLeft + 2, 54, () => StoragePlayer.Local.Request(StorageAction.DepositAll));
+        AddButton(Lang.inter[61].Value, SidebarLeft + 2, 80, () => ModContent.GetInstance<UISystemShimmerChest>().BeginRename());
+        previousPage = AddButton(Text("Previous"), SidebarLeft + 2, 132, () => TurnPage(-1));
+        pageText = AddText(panel, SidebarLeft + 23, 135, 0.74f);
+        nextPage = AddButton(Text("Next"), SidebarLeft + 80, 132, () => TurnPage(1));
+    }
 
-                            ShimmerChestTileEntity chest_object = GetChestEntity();
-                            chest_object.TryDeposit(item, false);
+    internal void ResetPage()
+    {
+        page = 0;
+        displayedPage = -1;
+        displayedName = null;
+        displayedView = default;
+        grid?.ClearHeader();
+        foreach (ModifierSlot slot in slots)
+            slot?.Clear();
+    }
 
-                        }
-                        
-                    }
-
-                    if (!Main.mouseLeft) {
-                        canItemClickAway = true;
-                    }
-                }
-            }
+    internal void SetChestTop(int y)
+    {
+        if (panel != null && panel.Top.Pixels != y)
+        {
+            panel.Top.Set(y, 0);
+            Recalculate();
         }
     }
 
+    private static UIText AddText(UIElement parent, float left, float top, float scale)
+    {
+        var label = new UIText(string.Empty, scale) { IgnoresMouseInteraction = true };
+        label.Left.Set(left, 0);
+        label.Top.Set(top, 0);
+        parent.Append(label);
+        return label;
+    }
+
+    private ChestButton AddButton(string label, int left, int top, Action onClick)
+    {
+        var button = new ChestButton(label);
+        button.Left.Set(left, 0);
+        button.Top.Set(top, 0);
+        button.Width.Set(Math.Min(SidebarWidth - 2, FontAssets.MouseText.Value.MeasureString(label).X + 4), 0);
+        button.Height.Set(24, 0);
+        button.OnLeftClick += (_, _) => onClick();
+        panel.Append(button);
+        return button;
+    }
+
+    private static string Text(string key, params object[] args) =>
+        Language.GetTextValue($"Mods.ShimmerChest.Storage.{key}", args);
+
+    private static void DepositHeldItem()
+    {
+        StoragePlayer storage = StoragePlayer.Local;
+        if (storage.CanDeposit(Main.mouseItem))
+            storage.Request(StorageAction.DepositCursor);
+    }
+
+    private void TurnPage(int offset)
+    {
+        int count = StoragePlayer.Local.View.Groups?.Length ?? 0;
+        page = Math.Clamp(page + offset, 0, Math.Max(0, (count - 1) / SlotsPerPage));
+    }
+
+    public override void Update(GameTime gameTime)
+    {
+        StoragePlayer storage = StoragePlayer.Local;
+        string chestName = storage.ChestName;
+        if (displayedName != chestName)
+        {
+            float nameWidth = FontAssets.MouseText.Value.MeasureString(chestName).X;
+            title.SetText(chestName, nameWidth > SidebarWidth ? SidebarWidth / nameWidth : 1f, false);
+            displayedName = chestName;
+        }
+
+        // Storage snapshots are replaced on a transfer, never edited in place.
+        if (displayedView != storage.View || displayedPage != page)
+        {
+            RefreshSlots(storage.View);
+            displayedView = storage.View;
+            displayedPage = page;
+        }
+
+        base.Update(gameTime);
+        if (grid.ContainsPoint(Main.MouseScreen))
+            Main.LocalPlayer.mouseInterface = true;
+    }
+
+    private void RefreshSlots(StorageView view)
+    {
+        var groups = view.Groups ?? Array.Empty<StorageGroupView>();
+        int maxPage = Math.Max(0, (groups.Length - 1) / SlotsPerPage);
+        page = Math.Clamp(page, 0, maxPage);
+        int start = page * SlotsPerPage;
+        int countOnPage = Math.Min(groups.Length - start, SlotsPerPage);
+        bool largeSlot = groups.Length <= 1;
+        int visibleSlots = Math.Max(1, countOnPage);
+
+        pageText.SetText(maxPage > 0 ? Text("Page", page + 1, maxPage + 1) : string.Empty);
+        SetPageButton(previousPage, maxPage > 0, page > 0);
+        SetPageButton(nextPage, maxPage > 0, page < maxPage);
+
+        for (int index = 0; index < slots.Length; index++)
+        {
+            ModifierSlot slot = slots[index];
+            if (index < visibleSlots)
+            {
+                bool occupied = index < countOnPage;
+                PlaceSlot(slot, index, visibleSlots, largeSlot, occupied);
+                int itemType = occupied || ContentSamples.ItemsByType.ContainsKey(view.ItemType) ? view.ItemType : ItemID.None;
+                slot.SetGroup(itemType, occupied ? groups[start + index] : default);
+            }
+            else
+            {
+                slot.Clear();
+            }
+        }
+
+        grid.SetHeader(view, slots[0]);
+    }
+
+    private static void PlaceSlot(ModifierSlot slot, int index, int count, bool large, bool occupied)
+    {
+        int row = index / Columns;
+        int columnsInRow = Math.Min(Columns, count - row * Columns);
+        int rowsOnPage = (count + Columns - 1) / Columns;
+        int left = (2 * (index % Columns) + 1 - columnsInRow) * SlotColumnSpacing / 2;
+        // Keep all 40 slots on a full page, with room for the item total above them.
+        int spacing = rowsOnPage == Rows ? 34 : SlotRowSpacing;
+        int top = (2 * row + 1 - rowsOnPage) * spacing / 2;
+        if (occupied)
+            top += large ? 13 : 10;
+        int width = large ? 70 : 37;
+        int height = large ? 70 : 31;
+        if (slot.Left.Pixels != left || slot.Top.Pixels != top || slot.Width.Pixels != width || slot.Height.Pixels != height)
+        {
+            slot.Left.Set(left, 0);
+            slot.Top.Set(top, 0);
+            slot.Width.Set(width, 0);
+            slot.Height.Set(height, 0);
+            slot.Recalculate();
+        }
+    }
+
+    private static void SetPageButton(ChestButton button, bool show, bool canClick)
+    {
+        button.Visible = show;
+        button.IgnoresMouseInteraction = !canClick;
+    }
+
+    private sealed class StoragePanel : UIPanel
+    {
+        private string header;
+        private float headerScale;
+        private float headerOffset;
+
+        internal void ClearHeader() => header = null;
+
+        internal void SetHeader(StorageView view, UIElement firstSlot)
+        {
+            if (view.Total <= 0)
+            {
+                ClearHeader();
+                return;
+            }
+
+            header = $"{Lang.GetItemNameValue(view.ItemType)} - {view.Total}";
+            float width = FontAssets.MouseText.Value.MeasureString(header).X;
+            headerScale = Math.Min(0.85f, (GridWidth - 32) / width);
+            headerOffset = firstSlot.Top.Pixels - firstSlot.Height.Pixels / 2f - 14f;
+        }
+
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            base.DrawSelf(spriteBatch);
+            var bounds = GetDimensions().ToRectangle();
+            ShimmerChestVisuals.DrawPanelEdge(spriteBatch, bounds);
+            if (header != null)
+                Utils.DrawBorderString(spriteBatch, header, new Vector2(bounds.Center.X, bounds.Center.Y + headerOffset),
+                    Color.White, headerScale, 0.5f, 0.5f);
+        }
+    }
+
+    private sealed class ChestButton(string label) : UIElement
+    {
+        internal bool Visible { get; set; } = true;
+
+        public override void MouseOver(UIMouseEvent evt)
+        {
+            base.MouseOver(evt);
+            if (!IgnoresMouseInteraction)
+                SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+
+        public override void Update(GameTime gameTime)
+        {
+            base.Update(gameTime);
+            if (IsMouseHovering && !IgnoresMouseInteraction)
+                Main.LocalPlayer.mouseInterface = true;
+        }
+
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            if (!Visible)
+                return;
+            Color color = IgnoresMouseInteraction ? Color.Silver
+                : IsMouseHovering ? Main.OurFavoriteColor : Color.White * 0.97f;
+            var bounds = GetDimensions();
+            Utils.DrawBorderString(spriteBatch, label, new Vector2(bounds.X, bounds.Center().Y), color,
+                IsMouseHovering && !IgnoresMouseInteraction ? 0.85f : 0.75f, 0f, 0.5f);
+        }
+    }
+
+    private sealed class ModifierSlot : UIElement
+    {
+        private Item item;
+        private int prefix;
+        private long quantity;
+        private string countText;
+        private int heldPrefix = -1;
+        private ulong nextRepeat;
+        private bool visible;
+
+        private bool IsLarge => Width.Pixels > 50;
+
+        internal void SetGroup(int itemType, StorageGroupView group)
+        {
+            visible = true;
+            if (itemType <= ItemID.None)
+            {
+                item = null;
+            }
+            else if (item?.type != itemType || prefix != group.Prefix)
+            {
+                heldPrefix = -1;
+                prefix = group.Prefix;
+                item = new Item(itemType);
+                if (prefix != 0)
+                    item.Prefix(prefix);
+            }
+            if (quantity != group.Count || countText == null)
+                countText = !IsLarge && group.Count > 1 ? FormatBadge(group.Count) : null;
+            quantity = group.Count;
+            if (quantity == 0)
+                heldPrefix = -1;
+        }
+
+        internal void Clear()
+        {
+            item = null;
+            visible = false;
+            quantity = 0;
+            countText = null;
+            heldPrefix = -1;
+        }
+
+        public override bool ContainsPoint(Vector2 point) => visible && base.ContainsPoint(point);
+
+        public override void LeftClick(UIMouseEvent evt)
+        {
+            base.LeftClick(evt);
+            if (!visible)
+                return;
+
+            if (!Main.mouseItem.IsAir)
+                DepositHeldItem();
+            else if (quantity > 0 && item != null)
+                StoragePlayer.Local.Request(ItemSlot.ShiftInUse ? StorageAction.WithdrawStack : StorageAction.WithdrawCursor, prefix);
+        }
+
+        public override void RightMouseDown(UIMouseEvent evt)
+        {
+            base.RightMouseDown(evt);
+            if (quantity == 0 || item == null)
+                return;
+
+            heldPrefix = prefix;
+            nextRepeat = Main.GameUpdateCount + 18;
+            TakeOne();
+        }
+
+        private void TakeOne()
+        {
+            Item cursor = Main.mouseItem;
+            if (cursor.IsAir || cursor.type == item.type && cursor.prefix == prefix && cursor.stack < cursor.maxStack)
+                StoragePlayer.Local.Request(StorageAction.WithdrawOneCursor, prefix);
+        }
+
+        public override void Update(GameTime gameTime)
+        {
+            base.Update(gameTime);
+            if (!Main.mouseRight || !IsMouseHovering)
+                heldPrefix = -1;
+
+            if (item != null && heldPrefix == prefix && Main.GameUpdateCount >= nextRepeat && !StoragePlayer.Local.Waiting)
+            {
+                TakeOne();
+                nextRepeat = Main.GameUpdateCount + 5;
+            }
+        }
+
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            if (!visible)
+                return;
+
+            var bounds = GetDimensions().ToRectangle();
+            var border = IsMouseHovering ? new Color(153, 129, 205) : new Color(104, 88, 146);
+            spriteBatch.Draw(TextureAssets.MagicPixel.Value, bounds, border);
+            var interior = bounds;
+            interior.Inflate(-2, -2);
+            spriteBatch.Draw(TextureAssets.MagicPixel.Value, interior, new Color(57, 49, 88));
+            if (item == null)
+                return;
+
+            if (quantity == 0)
+                DrawAssignmentIcon(spriteBatch, bounds.Center.ToVector2());
+            else
+            {
+                ItemSlot.DrawItemIcon(item, ItemSlot.Context.ChestItem, spriteBatch, bounds.Center.ToVector2(),
+                    IsLarge ? 1.5f : SlotScale, IsLarge ? 36f : 32f, Color.White);
+                if (!IsLarge && countText != null)
+                    Utils.DrawBorderString(spriteBatch, countText, new Vector2(bounds.X + 4, bounds.Bottom - 11),
+                        Color.White, 0.68f);
+            }
+
+            if (IsMouseHovering)
+            {
+                if (quantity > 0 && ItemSlot.ShiftInUse && Main.mouseItem.IsAir && !StoragePlayer.Local.Waiting)
+                    Main.cursorOverride = CursorOverrideID.ChestToInventory;
+                Main.HoverItem = item.Clone();
+                Main.hoverItemName = item.AffixName();
+            }
+        }
+
+        private void DrawAssignmentIcon(SpriteBatch spriteBatch, Vector2 center)
+        {
+            Main.instance.LoadItem(item.type);
+            Texture2D texture = TextureAssets.Item[item.type].Value;
+            Rectangle frame = Main.itemAnimations[item.type]?.GetFrame(texture) ?? texture.Bounds;
+            Vector2 origin = new(frame.Width / 2f, frame.Height / 2f);
+            float scale = 1.5f * Math.Min(1f, 36f / Math.Max(frame.Width, frame.Height));
+            spriteBatch.Draw(texture, center, frame, Color.White * ShimmerChestVisuals.EmptyFrameIconOpacity,
+                0f, origin, scale, SpriteEffects.None, 0f);
+        }
+
+        private static string FormatBadge(long amount) => amount switch
+        {
+            < 10_000 => amount.ToString(),
+            < 1_000_000 => $"{amount / 1_000}k",
+            < 1_000_000_000 => $"{amount / 1_000_000}m",
+            _ => $"{amount / 1_000_000_000}b"
+        };
+    }
 }
-
-
-

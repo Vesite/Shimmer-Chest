@@ -1,0 +1,11 @@
+Shimmer Chest 1.5.9
+
+- Throw a vanilla chest into Shimmer to give it unlimited storage for one item type. Shimmer it again to get the original chest back. This replaces decrafting for supported chests.
+- Existing chests keep their contents and classic appearance as Legacy Shimmer Chests.
+- Added an animated sheen, a new storage panel, sorted modifier groups, and custom chest names.
+- The panel shows the item name and exact total above the slots, with individual counts for modifier groups.
+- Craft directly from an open Shimmer Chest. Ingredients in your inventory are used first.
+- Use Terraria's Quick Stack to Nearby Chests. Attach an Item Frame to display the stored item and give the chest priority.
+- Empty labeled chests remember their item for Quick Stack and Deposit All. Manually deposit a different item to change the label, or mine off the frame to clear it.
+- Reduced repeated work during Quick Stack, large deposits, and chest rendering.
+- Fixed a crash when tModLoader unloaded the shimmer textures during a mod reload.

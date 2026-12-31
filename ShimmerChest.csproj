@@ -1,13 +1,15 @@
-<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="..\tModLoader.targets" />
   <PropertyGroup>
     <AssemblyName>ShimmerChest</AssemblyName>
-    <TargetFramework>net6.0</TargetFramework>
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <LangVersion>latest</LangVersion>
+    <TargetFramework>net8.0</TargetFramework>
+    <DefaultItemExcludes>$(DefaultItemExcludes);.local/**;.vs/**</DefaultItemExcludes>
+    <BuildMod Condition="'$(BuildMod)' == '' and '$([System.IO.Path]::GetFileName($(MSBuildProjectDirectory)))' != 'ShimmerChest'">false</BuildMod>
+    <TmlInstallDir Condition="'$(TmlInstallDir)' == ''">$(MSBuildProgramFiles32)\Steam\steamapps\common\tModLoader</TmlInstallDir>
   </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="tModLoader.CodeAssist" Version="0.1.*" />
-  </ItemGroup>
+  <Import Project="..\tModLoader.targets" Condition="Exists('..\tModLoader.targets')" />
+  <Import Project="$(TmlInstallDir)\tMLMod.targets" Condition="!Exists('..\tModLoader.targets') and Exists('$(TmlInstallDir)\tMLMod.targets')" />
+  <Target Name="FindTmlInstallation" BeforeTargets="PrepareForBuild"
+          Condition="!Exists('..\tModLoader.targets') and !Exists('$(TmlInstallDir)\tMLMod.targets')">
+    <Error Text="Set TmlInstallDir to the directory containing tMLMod.targets." />
+  </Target>
 </Project>

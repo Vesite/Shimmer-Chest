@@ -1,9 +1,13 @@
-Tiles.ShimmerChest.MapEntry0: Mods.ShimmerChest.Tiles.ShimmerChest.MapEntry0
-Keybinds.QuickStackShimmerChest.DisplayName: Quick Stack Shimmer Chest
+Storage: {
+  Name: Shimmer Chest
+  Variant: "Shimmered {0}"
+  Page: "{0}/{1}"
+  Previous: "<"
+  Next: ">"
+  Tooltip: Stores an unlimited quantity of one item type
+}
 
-Items: {
-	ShimmerChest: {
-		DisplayName: Shimmer Chest
-		Tooltip: ""
-	}
+Items.ShimmerChest: {
+  DisplayName: Legacy Shimmer Chest
+  Tooltip: "{$Mods.ShimmerChest.Storage.Tooltip}"
 }

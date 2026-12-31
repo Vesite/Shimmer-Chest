@@ -1,3 +1,5 @@
 displayName = Shimmer Chest
 author = Vesite
-version = 0.6
+homepage = https://github.com/Vesite/Shimmer-Chest
+version = 1.5.9
+buildIgnore = .local/*, .local/**, .vs/*, .vs/**, bin/*, bin/**, obj/*, obj/**, .git/*, .git/**
