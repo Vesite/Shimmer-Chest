@@ -6,4 +6,6 @@ Allows any feature normal chests have, like crafting from the open chest, rename
 
 Place an Item Frame directly on a Shimmer Chest to label it and give it Quick Stack priority even when empty.
 
+This mod sits as an alternative to the magic storage mod if you want to keep the chests, storage and sorting of items vanilla style, while also storing a huge amount of certain items.
+
 GitHub: https://github.com/Vesite/Shimmer-Chest
