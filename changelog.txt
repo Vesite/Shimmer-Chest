@@ -1,3 +1,7 @@
+Shimmer Chest 1.5.10
+
+- Disabled Journey Mode research for the Legacy Shimmer Chest. Existing chests and their contents are unchanged.
+
 Shimmer Chest 1.5.9
 
 - Throw a vanilla chest into Shimmer to give it unlimited storage for one item type. Shimmer it again to get the original chest back. This replaces decrafting for supported chests.
