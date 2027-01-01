@@ -10,6 +10,17 @@ I originally made this for my own late-game vanilla worlds because I like to hoa
 
 Throw any vanilla chest into Shimmer. A Gold Chest becomes a Shimmered Gold Chest, a Boreal Wood Chest becomes a Shimmered Boreal Wood Chest, and so on. Throw it back in to get the original chest back. This replaces the usual Shimmer decrafting for those chests.
 
+## Screenshots
+
+<p>
+  <a href="screenshots/workshop-1.jpeg"><img src="screenshots/workshop-1.jpeg" width="49%" alt="A shimmered chest above a pool of Shimmer"></a>
+  <a href="screenshots/workshop-2.jpeg"><img src="screenshots/workshop-2.jpeg" width="49%" alt="Several shimmered chest styles on display"></a>
+</p>
+<p>
+  <a href="screenshots/workshop-3.jpeg"><img src="screenshots/workshop-3.jpeg" width="49%" alt="Stone blocks stored in a single chest slot"></a>
+  <a href="screenshots/workshop-4.jpeg"><img src="screenshots/workshop-4.jpeg" width="49%" alt="Cactus swords grouped by modifier"></a>
+</p>
+
 ## Checklist
 - [x] Make Shimmer Chests work in multiplayer, even when two people have the same chest open.
 - [x] Keep the chest and the blocks under it from breaking while there are items inside.

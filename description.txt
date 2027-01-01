@@ -1,11 +1,9 @@
-A shimmered chest can store an unlimited amount of one item type in a single chest.
+Store an unlimited quantity of one item type in a single chest.
 
-Throw a vanilla chest into Shimmer to create the shimmered variant.
+Throw any vanilla chest into Shimmer to create a shimmered variant with unlimited storage for a single item type.
 
-Allows any feature normal chests have, like crafting from the open chest, rename, or use Quick Stack to Nearby Chests.
+The chest can store weapons and accessories with different modifiers. Shimmered chests support all the features of normal chests, such as crafting from an open chest, renaming, and Quick Stack to Nearby Chests.
 
-Place an Item Frame directly on a Shimmer Chest to label it and give it Quick Stack priority even when empty.
+It is also possible to place an Item Frame directly on a Shimmer Chest to label it with an item icon and give it Quick Stack priority even when empty. Deposit All also respects the label.
 
-This mod sits as an alternative to the magic storage mod if you want to keep the chests, storage and sorting of items vanilla style, while also storing a huge amount of certain items.
-
-GitHub: https://github.com/Vesite/Shimmer-Chest
+GitHub Repository: https://github.com/Vesite/Shimmer-Chest
